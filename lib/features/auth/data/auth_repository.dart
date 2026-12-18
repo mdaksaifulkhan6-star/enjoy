@@ -5,9 +5,8 @@ import '../../../core/config/app_config.dart';
 
 /// Supabase Auth + Google OAuth + Session Management.
 ///
-/// 🌐 Web: Supabase-hosted OAuth redirect (Flutter Web-এর জন্য recommended) —
-///    পেজ Google-এ redirect হয়ে আবার অ্যাপে ফিরে আসে, session auto-restore হয়।
-/// 📱 Android/iOS: native google_sign_in plugin।
+/// 🌐 Web: Supabase-hosted OAuth redirect (Flutter Web-এর জন্য recommended)
+/// 📱 Android/iOS: native google_sign_in plugin (Android Client ID লাগে)
 class AuthRepository {
   AuthRepository._();
 
@@ -18,27 +17,36 @@ class AuthRepository {
   static User? get currentUser => _client.auth.currentUser;
   static bool get isLoggedIn => currentUser != null;
 
-  /// Google দিয়ে সাইন ইন (Sign In/Sign Up একই flow)।
-  /// Web-এ true return করার পরপরই page redirect হয়ে যাবে।
+  /// Google দিয়ে সাইন ইন (Sign In/Sign Up একই flow)
   static Future<bool> signInWithGoogle() async {
     if (kIsWeb) {
-      // Web: browser পুরোপুরি redirect হবে, ফিরে এলে Splash session ধরবে
+      // Web: browser redirect
       return _client.auth.signInWithOAuth(
         OAuthProvider.google,
-        redirectTo: Uri.base.origin, // বর্তমান Codespaces URL
+        redirectTo: Uri.base.origin,
       );
     }
     return _signInWithGoogleNative();
   }
 
-  /// Android/iOS: native Google Sign-In (আগের মতোই)
+  /// Android/iOS: native Google Sign-In
+  /// ⭐ এখানে Android Client ID ব্যবহার করতে হবে
   static Future<bool> _signInWithGoogleNative() async {
-    final webClientId = AppConfig.googleWebClientId;
-    if (webClientId.isEmpty) {
-      throw Exception('GOOGLE_WEB_CLIENT_ID .env ফাইলে সেট নেই!');
+    // Android-এর জন্য Android Client ID, iOS-এর জন্য Web Client ID
+    final clientId = kIsWeb 
+        ? AppConfig.googleWebClientId 
+        : (AppConfig.googleAndroidClientId.isNotEmpty 
+            ? AppConfig.googleAndroidClientId 
+            : AppConfig.googleWebClientId);
+
+    if (clientId.isEmpty) {
+      throw Exception('GOOGLE_ANDROID_CLIENT_ID .env-এ সেট নেই!');
     }
 
-    await _google.initialize(serverClientId: webClientId);
+    await _google.initialize(
+      clientId: kIsWeb ? null : clientId,
+      serverClientId: kIsWeb ? clientId : AppConfig.googleWebClientId,
+    );
 
     final GoogleSignInAccount googleUser = await _google.authenticate();
 

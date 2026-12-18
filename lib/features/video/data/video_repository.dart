@@ -87,7 +87,7 @@ class VideoRepository {
   static final _db = Supabase.instance.client;
   static String get _myId => _db.auth.currentUser!.id;
 
-  /// ✅ Boost-এর জন্য: active boost video ids
+  /// ✅ Boost priority-এর জন্য active boost video ids
   static Future<Set<String>> _boostedIds() async {
     try {
       final rows = await _db.rpc('active_boosted_video_ids');
@@ -175,12 +175,8 @@ class VideoRepository {
         .order('created_at')
         .asyncMap((r) async {
       final boosted = await _boostedIds();
-      // ✅ cast বাদ
-      final list = r
-          .map((x) => Video.fromMap(x))
-          .toList()
-          .reversed
-          .toList();
+      final list =
+          r.map((x) => Video.fromMap(x)).toList().reversed.toList();
       list.sort((a, b) {
         final ab = boosted.contains(a.id) ? 0 : 1;
         final bb = boosted.contains(b.id) ? 0 : 1;
@@ -196,7 +192,6 @@ class VideoRepository {
         .stream(primaryKey: ['id'])
         .eq('author_id', _myId)
         .order('created_at')
-        // ✅ cast বাদ
         .map((r) => r
             .map((x) => Video.fromMap(x))
             .toList()
@@ -245,7 +240,6 @@ class VideoRepository {
     }
   }
 
-  /// ✅ Share counter
   static Future<void> incrementShare(String videoId) async {
     final v = await _db
         .from('videos')
@@ -299,6 +293,28 @@ class VideoRepository {
 
   static Future<void> deleteComment(String commentId) async =>
       _db.from('video_comments').delete().eq('id', commentId);
+
+  // ════════ EDIT (✅ চ্যানেল কনটেন্ট এডিটিং) ════════
+  static Future<void> updateVideo(
+    String videoId, {
+    String? title,
+    String? description,
+    List<String>? tags,
+    String? privacy,
+    bool? borrowEligible,
+    bool? allowDownload,
+  }) async {
+    await _db.from('videos').update({
+      if (title != null) 'title': title,
+      if (description != null) 'description': description,
+      if (tags != null)
+        'tags':
+            tags.map((t) => t.toLowerCase().replaceAll('#', '')).toList(),
+      if (privacy != null) 'privacy': privacy,
+      if (borrowEligible != null) 'borrow_eligible': borrowEligible,
+      if (allowDownload != null) 'allow_download': allowDownload,
+    }).eq('id', videoId);
+  }
 
   static Future<void> deleteVideo(String id) async =>
       _db.from('videos').delete().eq('id', id);

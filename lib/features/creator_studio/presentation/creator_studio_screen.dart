@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/l10n/app_strings.dart';
 import '../../channel/presentation/channels_screen.dart';
 import '../../video/presentation/upload_video_screen.dart';
 import '../../shorts/presentation/create_short_screen.dart';
@@ -18,25 +19,8 @@ import 'earnings_screen.dart';
 class CreatorStudioScreen extends StatelessWidget {
   const CreatorStudioScreen({super.key});
 
-  static const _items = [
-    ('ভিডিও', Icons.videocam, 'video'),
-    ('শর্টস', Icons.play_circle, 'short'),
-    ('ফটো/পোস্ট', Icons.photo, 'post'),
-    ('ছবি এডিটর', Icons.photo_filter, 'photo_editor'),
-    ('ভিডিও এডিটর', Icons.movie_edit, 'video_editor'),
-    ('চ্যানেল', Icons.tv, 'channel'),
-    ('লাইভ', Icons.podcasts, 'live'),
-    ('ENJOY TV', Icons.live_tv, 'tv'),
-    ('AI স্টুডিও', Icons.smart_toy, 'ai'),
-    ('মনিটাইজেশন', Icons.monetization_on, 'monetization'),
-    ('আয়', Icons.account_balance_wallet, 'earnings'),
-    ('বুস্ট', Icons.rocket_launch, 'boost'),
-    ('এনালিটিক্স', Icons.bar_chart, 'analytics'),
-    ('কোর্স', Icons.school, 'courses'),
-    ('গেমস', Icons.sports_esports, 'games'),
-  ];
-
-  void _open(BuildContext context, String key) {
+  @override
+  Widget build(BuildContext context) {
     final routes = <String, Widget>{
       'video': const UploadVideoScreen(),
       'short': const CreateShortScreen(),
@@ -54,40 +38,62 @@ class CreatorStudioScreen extends StatelessWidget {
       'courses': const CoursesScreen(),
       'games': const GamesHubScreen(),
     };
-    final w = routes[key];
-    if (w != null) {
-      Navigator.push(context, MaterialPageRoute(builder: (_) => w));
-    } else {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('শীঘ্রই আসছে')));
-    }
-  }
+    final items = [
+      (AppStrings.t('cs_video'), Icons.videocam, 'video'),
+      (AppStrings.t('cs_shorts'), Icons.play_circle, 'short'),
+      (AppStrings.t('cs_photo_post'), Icons.photo, 'post'),
+      (AppStrings.t('cs_photo_editor'), Icons.photo_filter,
+          'photo_editor'),
+      (AppStrings.t('cs_video_editor'), Icons.movie_edit,
+          'video_editor'),
+      (AppStrings.t('cs_channel'), Icons.tv, 'channel'),
+      (AppStrings.t('cs_live'), Icons.podcasts, 'live'),
+      (AppStrings.t('cs_tv'), Icons.live_tv, 'tv'),
+      (AppStrings.t('cs_ai'), Icons.smart_toy, 'ai'),
+      (AppStrings.t('cs_monetization'), Icons.monetization_on,
+          'monetization'),
+      (AppStrings.t('cs_earnings'), Icons.account_balance_wallet,
+          'earnings'),
+      (AppStrings.t('cs_boost'), Icons.rocket_launch, 'boost'),
+      (AppStrings.t('cs_analytics'), Icons.bar_chart, 'analytics'),
+      (AppStrings.t('cs_courses'), Icons.school, 'courses'),
+      (AppStrings.t('cs_games'), Icons.sports_esports, 'games'),
+    ];
 
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Creator Studio 🎬')),
-        body: GridView.builder(
-          padding: const EdgeInsets.all(16),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12),
-          itemCount: _items.length,
-          itemBuilder: (_, i) => InkWell(
-            onTap: () => _open(context, _items[i].$3),
-            borderRadius: BorderRadius.circular(16),
-            child: Card(
-              child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(_items[i].$2, size: 32),
-                    const SizedBox(height: 8),
-                    Text(_items[i].$1,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 12)),
-                  ]),
-            ),
+    return Scaffold(
+      appBar: AppBar(title: Text(AppStrings.t('studio_title'))),
+      body: GridView.builder(
+        padding: const EdgeInsets.all(16),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12),
+        itemCount: items.length,
+        itemBuilder: (_, i) => InkWell(
+          onTap: () {
+            final w = routes[items[i].$3];
+            if (w != null) {
+              Navigator.push(
+                  context, MaterialPageRoute(builder: (_) => w));
+            } else {
+              ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(AppStrings.t('coming_soon'))));
+            }
+          },
+          borderRadius: BorderRadius.circular(16),
+          child: Card(
+            child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(items[i].$2, size: 32),
+                  const SizedBox(height: 8),
+                  Text(items[i].$1,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 12)),
+                ]),
           ),
         ),
-      );
+      ),
+    );
+  }
 }

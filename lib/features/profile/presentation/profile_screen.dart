@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../ai/presentation/ai_assistant_screen.dart';
@@ -7,13 +8,13 @@ import '../../borrow/presentation/borrow_analytics_screen.dart';
 import '../../borrow/presentation/borrow_history_screen.dart';
 import '../../borrow/presentation/borrow_requests_screen.dart';
 import '../../boost/presentation/boost_screen.dart';
+import '../../channel/presentation/channels_screen.dart';
 import '../../creator_studio/presentation/creator_studio_screen.dart';
 import '../../fnf/presentation/fnf_screen.dart';
 import '../../games/presentation/games_hub_screen.dart';
 import '../../learning/presentation/courses_screen.dart';
 import '../../live/presentation/live_list_screen.dart';
 import '../../tv/presentation/tv_screen.dart';
-import '../../wallet/presentation/wallet_screen.dart';
 import '../../world/presentation/enjoy_world_screen.dart';
 import '../../world/presentation/world_editor_screen.dart';
 import '../data/profile_repository.dart';
@@ -38,14 +39,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('প্রোফাইল'),
+        title: Text(AppStrings.t('profile_title')),
         actions: [
           IconButton(
             icon: const Icon(Icons.settings_outlined),
-            onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                    builder: (_) => const SettingsScreen())),
+            onPressed: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const SettingsScreen())),
           ),
         ],
       ),
@@ -57,7 +56,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           }
           if (snap.hasError) {
             return AppStates.error(
-                message: 'প্রোফাইল লোড করা যায়নি',
+                message: AppStrings.t('profile_load_failed'),
                 onRetry: _refresh);
           }
           final p = snap.data!;
@@ -84,7 +83,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       children: [
                         Row(children: [
                           Flexible(
-                            child: Text(p.fullName ?? 'বেনামী',
+                            child: Text(
+                                p.fullName ?? AppStrings.t('anonymous'),
                                 style: const TextStyle(
                                     fontSize: 20,
                                     fontWeight: FontWeight.w800),
@@ -97,8 +97,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ],
                         ]),
                         Text('@${p.username ?? ''}',
-                            style: TextStyle(
-                                color: Colors.grey.shade600)),
+                            style: TextStyle(color: Colors.grey.shade600)),
                         if (p.bio != null && p.bio!.isNotEmpty)
                           Padding(
                             padding: const EdgeInsets.only(top: 6),
@@ -113,184 +112,76 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   onPressed: () => Navigator.push(
                       context,
                       MaterialPageRoute(
-                          builder: (_) =>
-                              const EditProfileScreen())),
+                          builder: (_) => const EditProfileScreen())),
                   icon: const Icon(Icons.edit_outlined),
-                  label: const Text('প্রোফাইল এডিট করুন'),
+                  label: Text(AppStrings.t('profile_edit_btn')),
                 ),
                 const Divider(height: 32),
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 8),
-                  child: Text('🎬 Creator',
-                      style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.primary)),
-                ),
+                _Sec(AppStrings.t('sec_creator')),
+                _Tile(Icons.tv_outlined, AppStrings.t('creator_studio'),
+                    const CreatorStudioScreen()),
+                _Tile(Icons.rocket_launch_outlined,
+                    AppStrings.t('short_boost'), const BoostScreen()),
+                _Tile(Icons.bar_chart, AppStrings.t('borrow_analytics'),
+                    const BorrowAnalyticsScreen()),
+                const Divider(height: 32),
+                _Sec(AppStrings.t('sec_channel')),
                 ListTile(
-                  leading: const Icon(Icons.tv_outlined),
-                  title: const Text('Creator Studio'),
+                  leading: const Icon(Icons.verified_outlined,
+                      color: AppColors.primary),
+                  title: Text(AppStrings.t('channel')),
+                  subtitle: Text(AppStrings.t('channel_sub')),
+                  trailing:
+                      const Icon(Icons.arrow_forward_ios, size: 16),
                   onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(
-                          builder: (_) =>
-                              const CreatorStudioScreen())),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.rocket_launch_outlined),
-                  title: const Text('Short Boost 🚀'),
-                  onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => const BoostScreen())),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.bar_chart),
-                  title: const Text('Borrow Analytics'),
-                  onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) =>
-                              const BorrowAnalyticsScreen())),
+                          builder: (_) => const ChannelsScreen())),
                 ),
                 const Divider(height: 32),
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 8),
-                  child: Text('🔄 Life-Borrow',
-                      style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.primary)),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.autorenew),
-                  title: const Text('Borrow রিকোয়েস্ট'),
-                  onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) =>
-                              const BorrowRequestsScreen())),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.history),
-                  title: const Text('Borrow History'),
-                  onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) =>
-                              const BorrowHistoryScreen())),
-                ),
+                _Sec(AppStrings.t('sec_borrow')),
+                _Tile(Icons.autorenew, AppStrings.t('borrow_requests'),
+                    const BorrowRequestsScreen()),
+                _Tile(Icons.history, AppStrings.t('borrow_history'),
+                    const BorrowHistoryScreen()),
                 const Divider(height: 32),
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 8),
-                  child: Text('💰 Monetization',
-                      style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.primary)),
-                ),
+                _Sec(AppStrings.t('sec_monetization')),
                 ListTile(
                   leading:
                       const Icon(Icons.account_balance_wallet_outlined),
-                  title: const Text('Wallet 💰'),
-                  onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => const WalletScreen())),
+                  title: Text(AppStrings.t('wallet')),
+                  onTap: () => Navigator.pushNamed(context, '/wallet'),
                 ),
                 ListTile(
                   leading: const Icon(Icons.workspace_premium_outlined),
-                  title: const Text('VIP 🌟'),
+                  title: Text(AppStrings.t('vip')),
                   onTap: () => Navigator.pushNamed(context, '/vip'),
                 ),
                 const Divider(height: 32),
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 8),
-                  child: Text('🌐 ENJOY World',
-                      style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.primary)),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.school_outlined),
-                  title: const Text('কোর্স 📚'),
-                  onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => const CoursesScreen())),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.sports_esports),
-                  title: const Text('Games 🎮'),
-                  onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => const GamesHubScreen())),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.public),
-                  title: const Text('ENJOY World 🌐'),
-                  onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => const EnjoyWorldScreen())),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.map_outlined),
-                  title: const Text('World Editor 🗺️'),
-                  onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) =>
-                              const WorldEditorScreen())),
-                ),
+                _Sec(AppStrings.t('sec_world')),
+                _Tile(Icons.school_outlined, AppStrings.t('courses'),
+                    const CoursesScreen()),
+                _Tile(Icons.sports_esports, AppStrings.t('games'),
+                    const GamesHubScreen()),
+                _Tile(Icons.public, AppStrings.t('enjoy_world'),
+                    const EnjoyWorldScreen()),
+                _Tile(Icons.map_outlined, AppStrings.t('world_editor'),
+                    const WorldEditorScreen()),
                 const Divider(height: 32),
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 8),
-                  child: Text('✨ AI & Live',
-                      style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.primary)),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.smart_toy_outlined),
-                  title: const Text('ENJOY AI 🤖'),
-                  onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) =>
-                              const AiAssistantScreen())),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.podcasts_outlined),
-                  title: const Text('Live 🔴'),
-                  onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => const LiveListScreen())),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.live_tv),
-                  title: const Text('ENJOY TV 📺'),
-                  onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => const TvScreen())),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.healing_outlined),
-                  title: const Text('App Doctor 🩺'),
-                  onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) =>
-                              const AppDoctorScreen())),
-                ),
+                _Sec(AppStrings.t('sec_ai_live')),
+                _Tile(Icons.smart_toy_outlined, AppStrings.t('ai'),
+                    const AiAssistantScreen()),
+                _Tile(Icons.podcasts_outlined, AppStrings.t('live'),
+                    const LiveListScreen()),
+                _Tile(Icons.live_tv, AppStrings.t('tv'), const TvScreen()),
+                _Tile(Icons.healing_outlined, AppStrings.t('app_doctor'),
+                    const AppDoctorScreen()),
                 const Divider(height: 32),
                 ListTile(
                   leading: const Icon(Icons.group_outlined),
-                  title: const Text('FNF'),
-                  onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => const FnfScreen())),
+                  title: Text(AppStrings.t('fnf')),
+                  onTap: () => Navigator.push(context,
+                      MaterialPageRoute(builder: (_) => const FnfScreen())),
                 ),
                 const SizedBox(height: 20),
               ],
@@ -300,4 +191,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
     );
   }
+}
+
+class _Sec extends StatelessWidget {
+  final String text;
+  const _Sec(this.text);
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(text,
+            style: const TextStyle(
+                fontWeight: FontWeight.w800, color: AppColors.primary)),
+      );
+}
+
+class _Tile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Widget screen;
+  const _Tile(this.icon, this.label, this.screen);
+  @override
+  Widget build(BuildContext context) => ListTile(
+        leading: Icon(icon),
+        title: Text(label),
+        onTap: () => Navigator.push(
+            context, MaterialPageRoute(builder: (_) => screen)),
+      );
 }

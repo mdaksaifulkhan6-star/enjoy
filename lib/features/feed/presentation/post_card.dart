@@ -3,12 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:timeago/timeago.dart' as timeago;
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../borrow/presentation/borrow_button.dart';
 import '../data/post_repository.dart';
 import 'comments_sheet.dart';
 
-/// Universal Content Action Bar: 👍 Like • 🔄 Borrow • 💬 Comment • ↗ Share • 🔖 Save
 class PostCard extends StatefulWidget {
   final Post post;
   const PostCard({super.key, required this.post});
@@ -52,8 +52,11 @@ class _PostCardState extends State<PostCard> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(post.authorName ?? 'বেনামী',
-                          style: const TextStyle(fontWeight: FontWeight.w700)),
+                      Text(
+                          post.authorName ??
+                              AppStrings.t('anonymous'),
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w700)),
                       Text(
                           timeago.format(post.createdAt,
                               locale: 'en_short'),
@@ -64,7 +67,8 @@ class _PostCardState extends State<PostCard> {
                 if (post.authorId == myId)
                   IconButton(
                     icon: const Icon(Icons.delete_outline, size: 20),
-                    onPressed: () => PostRepository.deletePost(post.id),
+                    onPressed: () =>
+                        PostRepository.deletePost(post.id),
                   ),
               ],
             ),
@@ -78,7 +82,8 @@ class _PostCardState extends State<PostCard> {
                 height: 280,
                 child: PageView.builder(
                   itemCount: post.mediaUrls.length,
-                  onPageChanged: (i) => setState(() => _mediaIndex = i),
+                  onPageChanged: (i) =>
+                      setState(() => _mediaIndex = i),
                   itemBuilder: (_, i) => ClipRRect(
                     borderRadius: BorderRadius.circular(12),
                     child: CachedNetworkImage(
@@ -97,7 +102,8 @@ class _PostCardState extends State<PostCard> {
                     children: List.generate(
                       post.mediaUrls.length,
                       (i) => Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 3),
+                        margin:
+                            const EdgeInsets.symmetric(horizontal: 3),
                         width: 7,
                         height: 7,
                         decoration: BoxDecoration(
@@ -115,7 +121,7 @@ class _PostCardState extends State<PostCard> {
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
-                  '${post.likeCount} লাইক • ${post.commentCount} কমেন্ট',
+                  '${post.likeCount} ${AppStrings.t('like')} • ${post.commentCount} ${AppStrings.t('comment')}',
                   style: theme.textTheme.bodySmall,
                 ),
               ),
@@ -127,14 +133,14 @@ class _PostCardState extends State<PostCard> {
                   icon: post.myReaction != null
                       ? Icons.thumb_up
                       : Icons.thumb_up_outlined,
-                  label: 'লাইক',
+                  label: AppStrings.t('like'),
                   active: post.myReaction != null,
-                  activeColor: const Color(0xFF2196F3), // ★ Like = Blue
+                  activeColor: const Color(0xFF2196F3),
                   onTap: _react,
                 ),
                 _ActionButton(
                   icon: Icons.autorenew,
-                  label: 'Borrow',
+                  label: AppStrings.t('borrow'),
                   onTap: () => showBorrowSheet(context,
                       contentId: post.id,
                       contentType: 'post',
@@ -142,12 +148,12 @@ class _PostCardState extends State<PostCard> {
                 ),
                 _ActionButton(
                   icon: Icons.mode_comment_outlined,
-                  label: 'কমেন্ট',
+                  label: AppStrings.t('comment'),
                   onTap: () => showCommentsSheet(context, post.id),
                 ),
                 _ActionButton(
                   icon: Icons.share_outlined,
-                  label: 'শেয়ার',
+                  label: AppStrings.t('share'),
                   onTap: () async {
                     await PostRepository.incrementShare(post.id);
                     await Share.share(
@@ -158,7 +164,7 @@ class _PostCardState extends State<PostCard> {
                   icon: post.isSaved
                       ? Icons.bookmark
                       : Icons.bookmark_border,
-                  label: 'সেভ',
+                  label: AppStrings.t('save'),
                   active: post.isSaved,
                   onTap: () => PostRepository.toggleSave(post.id),
                 ),
@@ -176,7 +182,7 @@ class _ActionButton extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
   final bool active;
-  final Color? activeColor; // ★ নতুন
+  final Color? activeColor;
   const _ActionButton({
     required this.icon,
     required this.label,

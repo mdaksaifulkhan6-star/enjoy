@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/services/admob_service.dart';
 import '../../../core/widgets/state_views.dart';
 import '../data/post_repository.dart';
-import 'post_card.dart'; // ✅ fix: একই ফোল্ডারে আছে (widgets/ না)
+import 'post_card.dart';
 import 'create_post_screen.dart';
 
-/// Home Feed: For You (latest) • Trending • Native Ad (ফিডের মাঝে)
-/// ⚠️ অ্যাপ ওপেনে কোনো এড নয় — Native শুধু ফিডের মাঝে,
-/// Interstitial শুধু deliberate action-এ (frequency ≥5 min, ad_settings থেকে)
 class HomeFeedScreen extends StatefulWidget {
   const HomeFeedScreen({super.key});
 
@@ -47,9 +45,9 @@ class _HomeFeedScreenState extends State<HomeFeedScreen>
           SliverToBoxAdapter(
             child: TabBar(
               controller: _tab,
-              tabs: const [
-                Tab(text: 'আপনার জন্য'),
-                Tab(text: '🔥 ট্রেন্ডিং')
+              tabs: [
+                Tab(text: AppStrings.t('for_you')),
+                Tab(text: AppStrings.t('trending')),
               ],
             ),
           ),
@@ -57,15 +55,14 @@ class _HomeFeedScreenState extends State<HomeFeedScreen>
         body: TabBarView(
           controller: _tab,
           children: [
-            // Personalized Feed (latest, realtime) + Native Ad
             StreamBuilder<List<Post>>(
               stream: PostRepository.feedStream(),
               builder: (context, snap) {
                 if (!snap.hasData) return AppStates.loading();
                 if (snap.data!.isEmpty) {
                   return AppStates.empty(
-                      title: 'এখনো কোনো পোস্ট নেই',
-                      subtitle: 'প্রথম পোস্টটি করুন!',
+                      title: AppStrings.t('no_posts'),
+                      subtitle: AppStrings.t('no_posts_sub'),
                       icon: Icons.dynamic_feed_outlined);
                 }
                 final native = AdmobService.nativeWidget();
@@ -94,13 +91,12 @@ class _HomeFeedScreenState extends State<HomeFeedScreen>
                 );
               },
             ),
-            // Trending
             FutureBuilder<List<Post>>(
               future: PostRepository.trending(),
               builder: (context, snap) {
                 if (!snap.hasData) return AppStates.loading();
                 if (snap.data!.isEmpty) {
-                  return AppStates.empty(title: 'কোনো ট্রেন্ডিং নেই');
+                  return AppStates.empty(title: AppStrings.t('no_posts'));
                 }
                 return ListView.builder(
                   itemCount: snap.data!.length,
@@ -116,7 +112,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen>
             context,
             MaterialPageRoute(builder: (_) => const CreatePostScreen())),
         icon: const Icon(Icons.edit_outlined),
-        label: const Text('পোস্ট'),
+        label: Text(AppStrings.t('post_fab')),
       ),
     );
   }

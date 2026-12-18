@@ -1,15 +1,15 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, kIsWeb;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// AI Ecosystem gateway:
-/// ১) আসল AI (Gemini) — Edge Function 'ai-chat'
-/// ২) Fallback — local rule engine (Phase 08 ai_chat RPC)
+/// ১) Gemini (Edge Function 'ai-chat', vision সহ) — ১২ সেকেন্ড timeout
+/// ২) Fallback local rule engine — ৮ সেকেন্ড timeout
 class AiService {
   AiService._();
   static final _db = Supabase.instance.client;
 
-  // ═══ PERSONAS (AI Learning Assistant / AI Live Assistant / AI Creation) ═══
   static const kSystemLearning =
       'তুমি ENJOY Learning Assistant 📚। বাংলায় সহজ ভাষায় পড়াও। '
       'ধাপে ধাপে বুঝিয়ে দাও, উদাহরণ দাও, শেষে ২টা অনুশীলন প্রশ্ন দাও। '
@@ -17,22 +17,24 @@ class AiService {
 
   static const kSystemLive =
       'তুমি ENJOY AI Live Assistant 🔴। লাইভ স্ট্রিমারকে সাহায্য করো: '
-      'লাইভ টাইটেল idea, দর্শকদের engage করার উপায়, ৩০-সেকেন্ডের intro script, '
-      'কী নিয়ে কথা বলবে। বাংলায়, ছোট টিপস আকারে উত্তর দাও।';
+      'লাইভ টাইটেল idea, দর্শকদের engage করার উপায়, ৩০-সেকেন্ডের intro script। '
+      'বাংলায়, ছোট টিপস আকারে উত্তর দাও।';
 
   static const kSystemCreate =
       'তুমি ENJOY AI Creation 🎨। ক্রিয়েটরদের জন্য: ক্যাপশন, #hashtag, '
       'ভিডিওর script/hook, post idea। বাংলায় উত্তর দাও, '
       'প্রয়োজনে সাথে ৩-৫টা hashtag দাও।';
 
-  // ═══ AI CHAT ═══
-  static Future<String> chat(String message, {String? system}) async {
-    // ১) আসল AI (Gemini LLM)
+  /// ✅ imageUrl দিলে Gemini ছবিটা আসলে দেখতে পাবে (vision)
+  static Future<String> chat(String message,
+      {String? system, String? imageUrl}) async {
+    // ১) Gemini (vision-capable)
     try {
       final res = await _db.functions.invoke('ai-chat', body: {
         'message': message,
         if (system != null) 'system': system,
-      });
+        if (imageUrl != null) 'imageUrl': imageUrl,
+      }).timeout(const Duration(seconds: 12));
       final data = res.data;
       if (data is Map &&
           data['reply'] is String &&
@@ -40,17 +42,23 @@ class AiService {
         return data['reply'] as String;
       }
     } catch (_) {}
-    // ২) Fallback: local rule engine (Phase 08)
+    // ২) Local fallback
     try {
-      final res = await _db.rpc('ai_chat', params: {'p_message': message});
-      return Map<String, dynamic>.from(res as Map)['reply'] ?? '…';
+      final res = await _db
+          .rpc('ai_chat', params: {'p_message': message})
+          .timeout(const Duration(seconds: 8));
+      return Map<String, dynamic>.from(res as Map)['reply'] ??
+          'AI is busy 😅 — try again in a moment.';
     } catch (_) {
-      return 'AI এখন ব্যস্ত 😅 — একটু পরে চেষ্টা করুন।';
+      return 'AI is busy 😅 — try again in a moment.';
     }
   }
 
-  // ═══ AI MEMORY ═══
-  static Future<void> remember(
+  static void rememberAsync(String key, Map<String, dynamic> value) {
+    unawaited(_remember(key, value));
+  }
+
+  static Future<void> _remember(
       String key, Map<String, dynamic> value) async {
     final myId = _db.auth.currentUser?.id;
     if (myId == null) return;
@@ -59,7 +67,7 @@ class AiService {
       'key': key,
       'value': value,
       'updated_at': DateTime.now().toIso8601String(),
-    });
+    }).catchError((_) {});
   }
 
   static Future<Map<String, dynamic>?> memory(String key) async {
@@ -75,7 +83,6 @@ class AiService {
     return Map<String, dynamic>.from(row['value'] as Map);
   }
 
-  // ═══ AI SEARCH / RECOMMENDATION / TRANSLATION ═══
   static Future<Map<String, dynamic>> search(String query) async {
     final res =
         await _db.rpc('unified_search', params: {'p_query': query});
@@ -93,7 +100,6 @@ class AiService {
     return Map<String, dynamic>.from(res as Map)['text'] ?? text;
   }
 
-  // ═══ APP DOCTOR / ERROR & PERFORMANCE INTELLIGENCE ═══
   static Future<void> reportError(
       String screen, String message, String? stack) async {
     await _db.from('app_errors').insert({
@@ -145,10 +151,10 @@ class AiService {
       'errorCount': errorCount,
       'avgLoadMs': avgLoad,
       'status': avgLoad < 300
-          ? '✅ ভালো'
+          ? '✅ Good'
           : avgLoad < 800
-              ? '⚠️ মাঝারি'
-              : '🔴 ধীর',
+              ? '⚠️ Average'
+              : '🔴 Slow',
     };
   }
 }

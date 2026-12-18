@@ -32,14 +32,15 @@ dependencies:
 
   # Media
   image_picker: ^1.2.0
-  file_picker: ^10.3.5   # ⭐ এটাই মূল fix (8.1.4 ছিল — 8.3.7 resolve হতো, compileSdk 34)
+  file_picker: ^10.3.5
   video_player: ^2.9.2
   cached_network_image: ^3.4.1
   dio: ^5.7.0
   gal: ^2.3.0
   ffmpeg_kit_flutter_new: ^4.6.3
   record: ^5.1.0
-  flutter_webrtc: ^0.12.1   # Quick Borrow Call (15s video)
+  flutter_webrtc: ^0.12.1
+  camera: ^0.11.0          # ⭐ Create স্ক্রিনের লাইভ ক্যামেরা
 
   # Ads
   google_mobile_ads: ^9.0.0

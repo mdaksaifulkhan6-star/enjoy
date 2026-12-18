@@ -31,7 +31,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     final favorite = await QuickCallRepository.isFavorite(widget.user.id);
     if (!mounted) return;
     setState(() {
-      _relation = relation; // ✅ fix: 'r' নামের unused variable বাদ
+      _relation = relation;
       _favorite = favorite;
     });
   }
@@ -41,7 +41,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       case 'block':
         await SafetyRepository.blockUser(widget.user.id);
         if (mounted) {
-          Navigator.pop(context); // ✅ fix: brace যোগ
+          Navigator.pop(context);
         }
         break;
       case 'mute':
@@ -70,17 +70,17 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             _load();
           },
           icon: const Icon(Icons.person_add_alt),
-          label: const Text('FNF রিকোয়েস্ট পাঠান'),
+          label: const Text('FNF request'),
         );
       case 'pending_sent':
         return const FilledButton.tonal(
           onPressed: null,
-          child: Text('রিকোয়েস্ট পাঠানো হয়েছে ⏳'),
+          child: Text('Request sent ⏳'),
         );
       case 'pending_received':
         return FilledButton(
           onPressed: () {},
-          child: const Text('রিকোয়েস্ট অ্যাক্সেপ্ট করুন'),
+          child: const Text('Accept request'),
         );
       default:
         return FilledButton.tonalIcon(
@@ -89,7 +89,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             _load();
           },
           icon: const Icon(Icons.person_remove_outlined),
-          label: const Text('FNF রিমুভ করুন'),
+          label: const Text('Remove FNF'),
         );
     }
   }
@@ -110,11 +110,11 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                       ? '★ ${AppStrings.t('favorites')} (✓)'
                       : '☆ ${AppStrings.t('favorites')}')),
               const PopupMenuItem(
-                  value: 'mute', child: Text('মিউট করুন')),
+                  value: 'mute', child: Text('Mute')),
               const PopupMenuItem(
-                  value: 'block', child: Text('ব্লক করুন')),
+                  value: 'block', child: Text('Block')),
               const PopupMenuItem(
-                  value: 'report', child: Text('রিপোর্ট করুন')),
+                  value: 'report', child: Text('Report')),
             ],
           ),
         ],
@@ -123,29 +123,27 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         padding: const EdgeInsets.all(20),
         children: [
           Center(
-            child: Stack(
-              children: [
-                CircleAvatar(
-                  radius: 52,
-                  backgroundImage:
-                      u.avatar != null ? NetworkImage(u.avatar!) : null,
-                  child: u.avatar == null
-                      ? const Icon(Icons.person, size: 52)
-                      : null,
-                ),
-                if (u.displayOnline)
-                  const Positioned(
-                    bottom: 4,
-                    right: 4,
-                    child: CircleAvatar(
-                      radius: 10,
-                      backgroundColor: Colors.white,
-                      child: Icon(Icons.circle,
-                          size: 14, color: AppColors.online),
-                    ),
+            child: Stack(children: [
+              CircleAvatar(
+                radius: 52,
+                backgroundImage:
+                    u.avatar != null ? NetworkImage(u.avatar!) : null,
+                child: u.avatar == null
+                    ? const Icon(Icons.person, size: 52)
+                    : null,
+              ),
+              if (u.displayOnline)
+                const Positioned(
+                  bottom: 4,
+                  right: 4,
+                  child: CircleAvatar(
+                    radius: 10,
+                    backgroundColor: Colors.white,
+                    child: Icon(Icons.circle,
+                        size: 14, color: AppColors.online),
                   ),
-              ],
-            ),
+                ),
+            ]),
           ),
           const SizedBox(height: 12),
           Center(
@@ -161,11 +159,11 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                 contentId: u.id,
                 contentType: 'profile',
                 ownerName: u.name),
-            icon: const Icon(Icons.autorenew,
-                color: AppColors.primary),
+            icon: const Icon(Icons.autorenew, color: AppColors.primary),
             label: const Text('🔄 Profile Borrow'),
           ),
           const SizedBox(height: 10),
+          // ⭐ Quick Borrow Call — এখানেই আছে!
           QuickCallButton(calleeId: u.id, calleeName: u.name),
         ],
       ),

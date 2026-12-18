@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/l10n/app_strings.dart';
 import '../data/live_repository.dart';
 import 'live_watch_screen.dart';
 
@@ -12,10 +13,12 @@ class GoLiveScreen extends StatefulWidget {
 class _GoLiveScreenState extends State<GoLiveScreen> {
   final _titleCtrl = TextEditingController();
   final _urlCtrl = TextEditingController();
-  String _category = 'জেনারেল';
+  String _category = 'General';
   bool _starting = false;
 
-  static const _cats = ['জেনারেল', 'গেমিং', 'শিক্ষা', 'মিউজিক', 'টক শো', 'ইভেন্ট'];
+  static const _cats = [
+    'General', 'Gaming', 'Education', 'Music', 'Talk Show', 'Event'
+  ];
 
   @override
   void dispose() {
@@ -55,37 +58,47 @@ class _GoLiveScreenState extends State<GoLiveScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Go Live 🔴')),
+        appBar: AppBar(title: Text(AppStrings.t('go_live_title'))),
         body: ListView(padding: const EdgeInsets.all(20), children: [
           TextField(
             controller: _titleCtrl,
             maxLength: 80,
-            decoration: const InputDecoration(labelText: 'লাইভের টাইটেল *'),
+            decoration:
+                InputDecoration(labelText: AppStrings.t('live_title_label')),
           ),
           DropdownButtonFormField<String>(
             initialValue: _category,
-            decoration: const InputDecoration(labelText: 'ক্যাটাগরি'),
+            decoration:
+                InputDecoration(labelText: AppStrings.t('live_category')),
             items: [
-              for (final c in _cats) DropdownMenuItem(value: c, child: Text(c))
+              for (final c in _cats)
+                DropdownMenuItem(value: c, child: Text(c))
             ],
             onChanged: (v) => setState(() => _category = v!),
           ),
           const SizedBox(height: 8),
           TextField(
             controller: _urlCtrl,
-            decoration: const InputDecoration(
-                labelText: 'HLS Stream URL (.m3u8) *',
-                hintText: 'https://…/stream.m3u8'),
+            decoration: InputDecoration(
+                labelText: AppStrings.t('live_hls_label'),
+                hintText: AppStrings.t('live_hls_hint')),
           ),
-          const SizedBox(height: 8),
-          const Card(
-            color: Color(0xFFFFF8E1),
+          const SizedBox(height: 12),
+          // ⭐ অনুষ্ঠান/স্কুল লাইভের ধাপে ধাপে নির্দেশনা
+          Card(
+            color: const Color(0xFFFFF8E1),
             child: Padding(
-              padding: EdgeInsets.all(12),
-              child: Text(
-                  '📡 Broadcast: OBS/Streamlabs দিয়ে RTMP → HLS provider '
-                  '(Mux/Cloudflare Stream/AWS IVS) থেকে .m3u8 URL বসান।',
-                  style: TextStyle(fontSize: 12)),
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(AppStrings.t('live_how_title'),
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w800, fontSize: 13)),
+                    const SizedBox(height: 6),
+                    Text(AppStrings.t('live_how_steps'),
+                        style: const TextStyle(fontSize: 12, height: 1.5)),
+                  ]),
             ),
           ),
           const SizedBox(height: 12),
@@ -99,7 +112,8 @@ class _GoLiveScreenState extends State<GoLiveScreen> {
                     child: CircularProgressIndicator(
                         strokeWidth: 2, color: Colors.white))
                 : const Icon(Icons.podcasts),
-            label: Text(_starting ? 'শুরু হচ্ছে…' : '🔴 লাইভ শুরু করুন'),
+            label: Text(
+                _starting ? AppStrings.t('live_starting') : AppStrings.t('live_start')),
           ),
         ]),
       );

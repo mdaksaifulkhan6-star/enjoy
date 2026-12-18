@@ -3,12 +3,13 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
+import '../../../core/l10n/app_strings.dart';
 import '../data/video_repository.dart';
 
-/// Upload → Preview → Title/Description/Thumbnail/Category/Tags/Privacy → Publish
 class UploadVideoScreen extends StatefulWidget {
   final bool asShort;
-  const UploadVideoScreen({super.key, this.asShort = false});
+  final String? recordedPath; // ⭐ Create স্ক্রিন থেকে সরাসরি রেকর্ড
+  const UploadVideoScreen({super.key, this.asShort = false, this.recordedPath});
 
   @override
   State<UploadVideoScreen> createState() => _UploadVideoScreenState();
@@ -23,7 +24,7 @@ class _UploadVideoScreenState extends State<UploadVideoScreen> {
   final _descCtrl = TextEditingController();
   final _tagsCtrl = TextEditingController();
 
-  String _category = 'জেনারেল';
+  String _category = 'General';
   String _privacy = 'public';
   bool _allowDownload = false;
   bool _copyright = false;
@@ -31,8 +32,32 @@ class _UploadVideoScreenState extends State<UploadVideoScreen> {
   bool _publishing = false;
 
   static const _categories = [
-    'জেনারেল', 'গেমিং', 'শিক্ষা', 'মিউজিক', 'ভ্লগ', 'কমেডি', 'স্পোর্টস'
+    'General', 'Gaming', 'Education', 'Music', 'Vlog', 'Comedy', 'Sports'
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    final rec = widget.recordedPath;
+    if (rec != null) _loadRecorded(rec);
+  }
+
+  Future<void> _loadRecorded(String path) async {
+    try {
+      final bytes = await File(path).readAsBytes();
+      // ⭐ FIX: size বাধ্যতামূলক
+      _videoFile = PlatformFile(
+          name: path.split('/').last,
+          path: path,
+          bytes: bytes,
+          size: bytes.length);
+      _previewCtrl = kIsWeb
+          ? VideoPlayerController.networkUrl(Uri.parse(path))
+          : VideoPlayerController.file(File(path));
+      await _previewCtrl!.initialize();
+      if (mounted) setState(() {});
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
@@ -50,8 +75,7 @@ class _UploadVideoScreenState extends State<UploadVideoScreen> {
     setState(() => _videoFile = res.files.single);
     await _previewCtrl?.dispose();
     _previewCtrl = kIsWeb
-        ? VideoPlayerController.networkUrl(
-            Uri.parse(_videoFile!.path!))
+        ? VideoPlayerController.networkUrl(Uri.parse(_videoFile!.path!))
         : VideoPlayerController.file(File(_videoFile!.path!));
     _previewCtrl!.initialize().then((_) => setState(() {}));
   }
@@ -65,8 +89,8 @@ class _UploadVideoScreenState extends State<UploadVideoScreen> {
   Future<void> _publish() async {
     if (_videoFile == null || _titleCtrl.text.trim().isEmpty) return;
     if (_videoFile!.bytes == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('ভিডিও পড়া যায়নি — আবার বাছুন')));
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not read video — pick again')));
       return;
     }
     setState(() => _publishing = true);
@@ -86,14 +110,12 @@ class _UploadVideoScreenState extends State<UploadVideoScreen> {
 
       await VideoRepository.publishVideo(
         title: _titleCtrl.text.trim(),
-        description: _descCtrl.text.trim().isEmpty
-            ? null
-            : _descCtrl.text.trim(),
+        description:
+            _descCtrl.text.trim().isEmpty ? null : _descCtrl.text.trim(),
         videoUrl: videoUrl,
         thumbnailUrl: thumbUrl,
         category: _category,
-        tags:
-            _tagsCtrl.text.split(' ').where((t) => t.isNotEmpty).toList(),
+        tags: _tagsCtrl.text.split(' ').where((t) => t.isNotEmpty).toList(),
         privacy: _privacy,
         allowDownload: _allowDownload,
         copyrightProtected: _copyright,
@@ -106,7 +128,7 @@ class _UploadVideoScreenState extends State<UploadVideoScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text(
-                'পাবলিশ ব্যর্থ: ${e.toString().replaceAll('Exception: ', '')}')));
+                'Publish failed: ${e.toString().replaceAll('Exception: ', '')}')));
       }
     } finally {
       if (mounted) setState(() => _publishing = false);
@@ -117,7 +139,9 @@ class _UploadVideoScreenState extends State<UploadVideoScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-          title: Text(widget.asShort ? 'শর্ট আপলোড' : 'ভিডিও আপলোড')),
+          title: Text(widget.asShort
+              ? AppStrings.t('upload_short')
+              : AppStrings.t('upload_video'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -125,9 +149,9 @@ class _UploadVideoScreenState extends State<UploadVideoScreen> {
             OutlinedButton.icon(
               onPressed: _pickVideo,
               icon: const Icon(Icons.videocam_outlined, size: 32),
-              label: const Padding(
-                padding: EdgeInsets.all(16),
-                child: Text('ভিডিও নির্বাচন করুন'),
+              label: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(AppStrings.t('select_video')),
               ),
             )
           else if (_previewCtrl != null &&
@@ -140,37 +164,39 @@ class _UploadVideoScreenState extends State<UploadVideoScreen> {
               _previewCtrl!.value.isInitialized) ...[
             const SizedBox(height: 8),
             Text(
-                'Duration: ${_previewCtrl!.value.duration.inSeconds}s • ${_videoFile!.name}'),
+                '${AppStrings.t('duration_prefix')}: ${_previewCtrl!.value.duration.inSeconds}s • ${_videoFile!.name}'),
           ],
           if (_publishing) ...[
             const SizedBox(height: 12),
             const LinearProgressIndicator(),
-            const Text('আপলোড হচ্ছে… (বড় ভিডিওতে কিছুটা সময় লাগবে)'),
+            Text(AppStrings.t('uploading_msg')),
           ],
           const SizedBox(height: 16),
           TextField(
             controller: _titleCtrl,
             maxLength: 100,
-            decoration: const InputDecoration(labelText: 'টাইটেল *'),
+            decoration: InputDecoration(labelText: AppStrings.t('title_label')),
           ),
           TextField(
             controller: _descCtrl,
             maxLines: 3,
             maxLength: 2000,
-            decoration: const InputDecoration(labelText: 'ডেসক্রিপশন'),
+            decoration:
+                InputDecoration(labelText: AppStrings.t('description_label')),
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: _pickThumbnail,
             icon: const Icon(Icons.image_outlined),
             label: Text(_thumbFile == null
-                ? 'থাম্বনেইল বাছুন (ঐচ্ছিক)'
-                : '✅ থাম্বনেইল নির্বাচিত'),
+                ? AppStrings.t('select_thumbnail')
+                : AppStrings.t('thumbnail_selected')),
           ),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
             initialValue: _category,
-            decoration: const InputDecoration(labelText: 'ক্যাটাগরি'),
+            decoration:
+                InputDecoration(labelText: AppStrings.t('category_label')),
             items: [
               for (final c in _categories)
                 DropdownMenuItem(value: c, child: Text(c))
@@ -180,54 +206,48 @@ class _UploadVideoScreenState extends State<UploadVideoScreen> {
           const SizedBox(height: 8),
           TextField(
             controller: _tagsCtrl,
-            decoration: const InputDecoration(
-                labelText: 'ট্যাগস (স্পেস দিয়ে আলাদা করুন)',
-                hintText: 'gaming flutter bangla'),
+            decoration: InputDecoration(
+                labelText: AppStrings.t('tags_label'),
+                hintText: AppStrings.t('tags_hint')),
           ),
           const SizedBox(height: 8),
           SegmentedButton<String>(
-            segments: const [
+            segments: [
               ButtonSegment(
                   value: 'public',
-                  label: Text('Public'),
-                  icon: Icon(Icons.public)),
+                  label: Text(AppStrings.t('privacy_public')),
+                  icon: const Icon(Icons.public)),
               ButtonSegment(
                   value: 'friends',
-                  label: Text('FNF'),
-                  icon: Icon(Icons.group)),
+                  label: Text(AppStrings.t('privacy_fnf')),
+                  icon: const Icon(Icons.group)),
               ButtonSegment(
                   value: 'private',
-                  label: Text('Private'),
-                  icon: Icon(Icons.lock)),
+                  label: Text(AppStrings.t('privacy_private')),
+                  icon: const Icon(Icons.lock)),
             ],
             selected: {_privacy},
-            onSelectionChanged: (s) =>
-                setState(() => _privacy = s.first),
+            onSelectionChanged: (s) => setState(() => _privacy = s.first),
           ),
           const SizedBox(height: 8),
           SwitchListTile(
-            title: const Text('ডাউনলোড অনুমতি'),
-            subtitle: const Text('দর্শকরা ডাউনলোড করতে পারবে'),
+            title: Text(AppStrings.t('allow_download')),
             value: _allowDownload,
             onChanged: (v) => setState(() => _allowDownload = v),
           ),
           SwitchListTile(
-            title: const Text('© কপিরাইট প্রোটেকশন'),
-            subtitle: const Text('ডাউনলোড সম্পূর্ণ বন্ধ থাকবে'),
+            title: Text(AppStrings.t('copyright')),
             value: _copyright,
             onChanged: (v) => setState(() => _copyright = v),
           ),
           SwitchListTile(
-            title: const Text('🔄 Life-Borrow Eligible'),
-            subtitle: const Text(
-                'অন্যরা Borrow বাটন দিয়ে রিকোয়েস্ট করতে পারবে'),
+            title: Text(AppStrings.t('borrow_eligible')),
             value: _borrowEligible,
             onChanged: (v) => setState(() => _borrowEligible = v),
           ),
           const SizedBox(height: 16),
           FilledButton.icon(
-            onPressed:
-                (_videoFile == null || _publishing) ? null : _publish,
+            onPressed: (_videoFile == null || _publishing) ? null : _publish,
             icon: _publishing
                 ? const SizedBox(
                     width: 18,
@@ -235,7 +255,8 @@ class _UploadVideoScreenState extends State<UploadVideoScreen> {
                     child: CircularProgressIndicator(
                         strokeWidth: 2, color: Colors.white))
                 : const Icon(Icons.publish),
-            label: Text(_publishing ? 'পাবলিশ হচ্ছে…' : 'পাবলিশ করুন'),
+            label: Text(
+                _publishing ? AppStrings.t('publishing') : AppStrings.t('publish')),
           ),
           const SizedBox(height: 24),
         ],

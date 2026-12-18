@@ -1,8 +1,9 @@
+import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class Channel {
   final String id, ownerId, handle, name;
-  final String? description, avatarUrl, bannerUrl;
+  final String? description, avatarUrl, bannerUrl, email;
   final bool verified, isBrand;
   const Channel({
     required this.id,
@@ -12,6 +13,7 @@ class Channel {
     this.description,
     this.avatarUrl,
     this.bannerUrl,
+    this.email,
     this.verified = false,
     this.isBrand = false,
   });
@@ -23,6 +25,7 @@ class Channel {
         description: m['description'],
         avatarUrl: m['avatar_url'],
         bannerUrl: m['banner_url'],
+        email: m['email'],
         verified: m['verified'] ?? false,
         isBrand: m['is_brand'] ?? false,
       );
@@ -31,12 +34,11 @@ class Channel {
 class Playlist {
   final String id, channelId, title;
   final String? description;
-  const Playlist({
-    required this.id,
-    required this.channelId,
-    required this.title,
-    this.description,
-  });
+  const Playlist(
+      {required this.id,
+      required this.channelId,
+      required this.title,
+      this.description});
   factory Playlist.fromMap(Map<String, dynamic> m) => Playlist(
       id: m['id'],
       channelId: m['channel_id'],
@@ -61,7 +63,7 @@ class ChannelRepository {
   }
 
   static Future<Channel> createChannel(String name, String handle,
-      {String? description, bool isBrand = false}) async {
+      {String? description, String? email, bool isBrand = false}) async {
     final clean = handle.toLowerCase().replaceAll(RegExp(r'[^a-z0-9_]'), '');
     if (clean.length < 3) throw Exception('Handle কমপক্ষে ৩ অক্ষর');
     final row = await _db.from('channels').insert({
@@ -69,6 +71,7 @@ class ChannelRepository {
       'name': name,
       'handle': clean,
       'description': description,
+      'email': email,
       'is_brand': isBrand,
     }).select().single();
     return Channel.fromMap(row);
@@ -94,14 +97,19 @@ class ChannelRepository {
     return row == null ? null : Channel.fromMap(row);
   }
 
-  static Future<Channel> updateChannel(String id,
-      {String? name,
-      String? description,
-      String? avatarUrl,
-      String? bannerUrl}) async {
+  /// চ্যানেল এডিট (নাম/বিবরণ/ইমেইল/ছবি/ব্যানার)
+  static Future<Channel> updateChannel(
+    String id, {
+    String? name,
+    String? description,
+    String? email,
+    String? avatarUrl,
+    String? bannerUrl,
+  }) async {
     final row = await _db.from('channels').update({
       if (name != null) 'name': name,
       if (description != null) 'description': description,
+      if (email != null) 'email': email,
       if (avatarUrl != null) 'avatar_url': avatarUrl,
       if (bannerUrl != null) 'banner_url': bannerUrl,
     }).eq('id', id).select().single();
@@ -111,10 +119,30 @@ class ChannelRepository {
   static Future<void> deleteChannel(String id) async =>
       _db.from('channels').delete().eq('id', id);
 
-  /// Moderation: moderator যোগ (শুধু owner — RLS enforce করে)
+  /// চ্যানেল ছবি (avatar) আপলোড
+  static Future<String> uploadAvatarBytes(
+      Uint8List bytes, String channelId) async {
+    final path =
+        'channels/$channelId/avatar_${DateTime.now().millisecondsSinceEpoch}.png';
+    await _db.storage.from('media').uploadBinary(path, bytes,
+        fileOptions:
+            const FileOptions(upsert: true, contentType: 'image/png'));
+    return _db.storage.from('media').getPublicUrl(path);
+  }
+
+  /// চ্যানেল ব্যানার আপলোড
+  static Future<String> uploadBannerBytes(
+      Uint8List bytes, String channelId) async {
+    final path =
+        'channels/$channelId/banner_${DateTime.now().millisecondsSinceEpoch}.png';
+    await _db.storage.from('media').uploadBinary(path, bytes,
+        fileOptions:
+            const FileOptions(upsert: true, contentType: 'image/png'));
+    return _db.storage.from('media').getPublicUrl(path);
+  }
+
   static Future<void> addModerator(String channelId, String userId) async =>
-      _db
-          .from('channel_moderators')
+      _db.from('channel_moderators')
           .insert({'channel_id': channelId, 'user_id': userId});
 
   static Future<List<Playlist>> playlists(String channelId) async {
@@ -131,17 +159,19 @@ class ChannelRepository {
   static Future<void> createPlaylist(String channelId, String title) async =>
       _db.from('playlists').insert({'channel_id': channelId, 'title': title});
 
-  /// ✅ Playlist-এ ভিডিও যোগ
-  static Future<void> addToPlaylist(
-      String playlistId, String videoId) async {
-    final existing = await _db
+  /// ✅ প্লেলিস্টে ভিডিও যোগ (position auto-increment)
+  static Future<void> addToPlaylist(String playlistId, String videoId) async {
+    final rows = await _db
         .from('playlist_items')
         .select('position')
-        .eq('playlist_id', playlistId);
+        .eq('playlist_id', playlistId)
+        .order('position', ascending: false)
+        .limit(1);
+    final next = rows.isEmpty ? 0 : (rows.first['position'] as int) + 1;
     await _db.from('playlist_items').insert({
       'playlist_id': playlistId,
       'video_id': videoId,
-      'position': (existing as List).length + 1,
+      'position': next,
     });
   }
 }

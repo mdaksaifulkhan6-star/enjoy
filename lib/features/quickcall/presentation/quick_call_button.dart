@@ -8,43 +8,42 @@ import '../data/quick_call_repository.dart';
 import 'quick_call_screen.dart';
 
 /// Quick Borrow Call বাটন — User Profile / Channel Profile-এ বসে
-/// ★ Plan Flow: Engine (free 1/day → VIP → 5 Coin debit) →
+/// Plan Flow: Engine (free 1/day → VIP → 5 Coin debit) →
 /// Coin হলে 5-Second Ad → Call Authorization → Call (15s)
 class QuickCallButton extends StatelessWidget {
   final String calleeId, calleeName;
-  const QuickCallButton({super.key, required this.calleeId,
-      required this.calleeName});
+  const QuickCallButton(
+      {super.key, required this.calleeId, required this.calleeName});
 
   Future<void> _start(BuildContext context) async {
     if (QuickCallRepository.callInProgress) return;
-    final messenger = ScaffoldMessenger.of(context); // await-এর আগে capture
+    final messenger = ScaffoldMessenger.of(context);
 
-    // ★ Android runtime permission (camera/mic)
-    final cam = await Permission.camera.request();
+    // ★ Android runtime permission (mic — camera getUserMedia-এ আলাদা চায়)
     final mic = await Permission.microphone.request();
     if (mic.isDenied) {
       messenger.showSnackBar(const SnackBar(
           content: Text('🎙️ Microphone permission দরকার')));
       return;
     }
-    if (!context.mounted) return; // ✅ fix: async gap guard
+    if (!context.mounted) return;
 
     final res = await QuickCallRepository.requestCall(calleeId);
-    if (!context.mounted) return; // ✅ fix
+    if (!context.mounted) return;
     if (!res.ok) {
       messenger.showSnackBar(
           SnackBar(content: Text(_errorBn(res.error ?? 'unknown'))));
       return;
     }
 
-    // ২. ★ Coin path-এ applicable 5-second ad
+    // Coin path-এ applicable 5-second ad
     if (res.coinsSpent > 0) {
       final ad = await AdsRepository.getAd();
-      if (context.mounted && ad != null) { // ✅ fix: mounted guard
+      if (context.mounted && ad != null) {
         await BorrowAdOverlay.show(context, ad);
       }
     }
-    if (!context.mounted) return; // ✅ fix
+    if (!context.mounted) return;
 
     QuickCallRepository.callInProgress = true;
     if (res.calleeAutoAccept && res.trusted) {
@@ -99,8 +98,7 @@ class QuickCallStatusView extends StatelessWidget {
                 Text(free < 1
                     ? '✅ আজকের ফ্রি কল available (১/দিন)'
                     : 'ফ্রি কল শেষ — ${d['coins_per_call']} Coin/কল'),
-                if (d['vip'] == true)
-                  const Text('🌟 VIP — Unlimited Call'),
+                if (d['vip'] == true) const Text('🌟 VIP — Unlimited Call'),
               ]);
         },
       );

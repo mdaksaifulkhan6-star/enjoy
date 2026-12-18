@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../core/widgets/state_views.dart';
+import '../../../core/l10n/app_strings.dart';
 import '../data/profile_repository.dart';
 
 class EditProfileScreen extends StatefulWidget {
@@ -15,6 +15,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final TextEditingController _usernameCtrl;
   late final TextEditingController _bioCtrl;
   bool _loading = false;
+  bool _loaded = false;
 
   @override
   void initState() {
@@ -33,10 +34,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   Future<void> _load() async {
-    final p = await ProfileRepository.getMyProfile();
-    _nameCtrl.text = p.fullName ?? '';
-    _usernameCtrl.text = p.username ?? '';
-    _bioCtrl.text = p.bio ?? '';
+    if (_loaded) return;
+    _loaded = true;
+    try {
+      final p = await ProfileRepository.getMyProfile();
+      _nameCtrl.text = p.fullName ?? '';
+      _usernameCtrl.text = p.username ?? '';
+      _bioCtrl.text = p.bio ?? '';
+    } catch (_) {}
   }
 
   Future<void> _save() async {
@@ -51,9 +56,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('সেভ করা যায়নি: $e')),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text('${AppStrings.t('saving_failed')}: $e')));
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -64,7 +68,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('প্রোফাইল এডিট'),
+        title: Text(AppStrings.t('edit_profile_title')),
         actions: [
           _loading
               ? const Padding(
@@ -72,16 +76,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   child: SizedBox(
                       width: 20,
                       height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2)),
-                )
-              : TextButton(onPressed: _save, child: const Text('সেভ')),
+                      child: CircularProgressIndicator(strokeWidth: 2)))
+              : TextButton(
+                  onPressed: _save,
+                  child: Text(AppStrings.t('save_btn'))),
         ],
       ),
       body: FutureBuilder(
         future: _load(),
         builder: (context, snap) {
-          if (!snap.hasData && snap.connectionState == ConnectionState.waiting) {
-            return AppStates.loading();
+          if (!_loaded && snap.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
           }
           return Form(
             key: _formKey,
@@ -90,21 +95,26 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               children: [
                 TextFormField(
                   controller: _nameCtrl,
-                  decoration: const InputDecoration(
-                      labelText: 'পূর্ণ নাম', prefixIcon: Icon(Icons.badge_outlined)),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'নাম দিন' : null,
+                  decoration: InputDecoration(
+                      labelText: AppStrings.t('full_name'),
+                      prefixIcon: const Icon(Icons.badge_outlined)),
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? AppStrings.t('name_required')
+                      : null,
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _usernameCtrl,
-                  decoration: const InputDecoration(
-                      labelText: 'Username',
-                      prefixIcon: Icon(Icons.alternate_email)),
+                  decoration: InputDecoration(
+                      labelText: AppStrings.t('username_label'),
+                      helperText: AppStrings.t('username_hint'),
+                      prefixIcon: const Icon(Icons.alternate_email)),
                   validator: (v) {
-                    if (v == null || v.trim().isEmpty) return 'Username দিন';
+                    if (v == null || v.trim().isEmpty) {
+                      return AppStrings.t('username_required');
+                    }
                     if (!RegExp(r'^[a-z0-9_]{3,20}$').hasMatch(v.trim())) {
-                      return '৩-২০ অক্ষর: ছোট হাতের অক্ষর, সংখ্যা, _';
+                      return AppStrings.t('username_hint');
                     }
                     return null;
                   },
@@ -114,9 +124,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   controller: _bioCtrl,
                   maxLines: 4,
                   maxLength: 150,
-                  decoration: const InputDecoration(
-                      labelText: 'বায়ো',
-                      prefixIcon: Icon(Icons.notes_outlined)),
+                  decoration: InputDecoration(
+                      labelText: AppStrings.t('bio_label'),
+                      prefixIcon: const Icon(Icons.notes_outlined)),
                 ),
               ],
             ),

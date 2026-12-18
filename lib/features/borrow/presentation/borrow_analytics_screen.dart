@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/state_views.dart';
 import '../data/borrow_repository.dart';
@@ -9,7 +10,7 @@ class BorrowAnalyticsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Borrow Analytics')),
+      appBar: AppBar(title: Text(AppStrings.t('borrow_analytics'))),
       body: FutureBuilder(
         future: Future.wait([
           BorrowRepository.myStats(),
@@ -21,7 +22,8 @@ class BorrowAnalyticsScreen extends StatelessWidget {
           final top = snap.data![1] as List<Map<String, dynamic>>;
           if (stats == null) {
             return AppStates.empty(
-                title: 'এখনো কেউ Borrow করেনি', icon: Icons.bar_chart);
+                title: AppStrings.t('no_borrows_yet'),
+                icon: Icons.bar_chart);
           }
           final total = stats['total_requests'] as int? ?? 0;
           final accepts = (stats['active'] as int? ?? 0) +
@@ -29,30 +31,35 @@ class BorrowAnalyticsScreen extends StatelessWidget {
           final rate = total > 0 ? (accepts / total * 100).round() : 0;
           return ListView(padding: const EdgeInsets.all(16), children: [
             Row(children: [
-              _statCard(context, 'মোট রিকোয়েস্ট', '$total', Icons.autorenew),
-              _statCard(context, 'Acceptance', '$rate%', Icons.check_circle),
-              _statCard(context, 'Coins সংগৃহীত',
+              _card(AppStrings.t('total_req'), '$total', Icons.autorenew),
+              _card(AppStrings.t('acceptance'), '$rate%', Icons.check_circle),
+              _card(AppStrings.t('coins_earned'),
                   '${stats['coins_collected'] ?? 0}', Icons.monetization_on),
             ]),
             const SizedBox(height: 20),
-            const Text('🏆 সবচেয়ে বেশি Borrow হওয়া কনটেন্ট',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            Text(AppStrings.t('top_content'),
+                style:
+                    const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             const SizedBox(height: 8),
             if (top.isEmpty)
-              const Text('এখনো নেই')
+              const Text('—')
             else
               for (final t in top)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(
-                    t['content_type'] == 'post' ? Icons.article : Icons.video_library,
-                    color: AppColors.primary),
+                      t['content_type'] == 'post'
+                          ? Icons.article
+                          : Icons.video_library,
+                      color: AppColors.primary),
                   title: Text('${t['content_type']} — '
                       '${(t['content_id'] as String).substring(0, 8)}…'),
                   trailing: Chip(
-                    label: Text('${t['borrows']} বার',
+                    label: Text(
+                        '${t['borrows']} ${AppStrings.t('times')}',
                         style: const TextStyle(fontSize: 12)),
-                    backgroundColor: AppColors.primary.withValues(alpha: 0.1),
+                    backgroundColor:
+                        AppColors.primary.withValues(alpha: 0.1),
                   ),
                 ),
           ]);
@@ -61,8 +68,7 @@ class BorrowAnalyticsScreen extends StatelessWidget {
     );
   }
 
-  Widget _statCard(BuildContext context, String label, String value, IconData icon) =>
-      Expanded(
+  Widget _card(String label, String value, IconData icon) => Expanded(
         child: Card(
           child: Padding(
             padding: const EdgeInsets.all(14),
@@ -74,7 +80,8 @@ class BorrowAnalyticsScreen extends StatelessWidget {
                       fontSize: 20, fontWeight: FontWeight.w900)),
               Text(label,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                  style:
+                      const TextStyle(fontSize: 11, color: Colors.grey)),
             ]),
           ),
         ),

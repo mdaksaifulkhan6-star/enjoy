@@ -1,9 +1,9 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../../core/l10n/app_strings.dart';
 import '../data/post_repository.dart';
 
-/// Text post + single/multiple photos
 class CreatePostScreen extends StatefulWidget {
   const CreatePostScreen({super.key});
 
@@ -29,7 +29,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         await _picker.pickMultiImage(maxWidth: 1920, imageQuality: 85);
     if (picked.isNotEmpty) {
       setState(() => _images.addAll(picked));
-      // ✅ bytes cache (web + mobile — কোনো dart:io লাগে না)
       for (final img in picked) {
         _bytesCache[img.name] = await img.readAsBytes();
       }
@@ -54,7 +53,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('পোস্ট করা যায়নি: $e')));
+            .showSnackBar(SnackBar(content: Text('Failed: $e')));
       }
     } finally {
       if (mounted) setState(() => _uploading = false);
@@ -65,7 +64,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('নতুন পোস্ট'),
+        title: Text(AppStrings.t('new_post')),
         actions: [
           _uploading
               ? const Padding(
@@ -76,8 +75,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       child: CircularProgressIndicator(strokeWidth: 2)))
               : TextButton(
                   onPressed: _publish,
-                  child: const Text('পোস্ট করুন',
-                      style: TextStyle(fontWeight: FontWeight.w800))),
+                  child: Text(AppStrings.t('post_btn'),
+                      style:
+                          const TextStyle(fontWeight: FontWeight.w800))),
         ],
       ),
       body: ListView(
@@ -87,8 +87,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             controller: _textCtrl,
             maxLines: 6,
             maxLength: 2000,
-            decoration: const InputDecoration(
-                hintText: 'কী ভাবছেন? #hashtag ব্যবহার করুন'),
+            decoration: InputDecoration(
+                hintText: AppStrings.t('whats_on_mind')),
           ),
           const SizedBox(height: 8),
           if (_images.isNotEmpty)
@@ -104,7 +104,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     children: [
                       ClipRRect(
                         borderRadius: BorderRadius.circular(12),
-                        // ✅ bytes থেকে preview — web/mobile দুটোতেই
                         child: bytes != null
                             ? Image.memory(bytes,
                                 width: 110,
@@ -143,7 +142,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           OutlinedButton.icon(
             onPressed: _pickImages,
             icon: const Icon(Icons.photo_library_outlined),
-            label: Text('ছবি যোগ করুন (${_images.length})'),
+            label: Text(
+                '${AppStrings.t('add_photos')} (${_images.length})'),
           ),
         ],
       ),

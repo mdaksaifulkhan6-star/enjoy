@@ -1,11 +1,10 @@
 // supabase/functions/ai-chat/index.ts
-// Model: env GEMINI_MODEL (না থাকলে gemini-3.8-flash — বর্তমান stable, কোনো shutdown date নেই)
-// Fail হলে নিজেই fallback chain-এ পরের মডেলে যায় — অ্যাপ কখনো ভাঙবে না
+// Deploy: Supabase Dashboard → Edge Functions → ai-chat → paste → Deploy
+// Secret: GEMINI_API_KEY (aistudio.google.com থেকে ফ্রি key)
+// ✅ imageUrl এলে ছবি fetch করে Gemini-কে inlineData হিসেবে পাঠায় — AI আসলে দেখে
 
 const GEMINI_KEY = Deno.env.get("GEMINI_API_KEY");
 const PRIMARY_MODEL = Deno.env.get("GEMINI_MODEL") || "gemini-3.8-flash";
-
-// ✅ Fallback chain (নতুন → পুরনো)
 const FALLBACK_MODELS = [
   PRIMARY_MODEL,
   "gemini-3.8-flash",
@@ -13,9 +12,36 @@ const FALLBACK_MODELS = [
   "gemini-3.5-flash-lite",
 ];
 
+async function buildParts(message: string, imageUrl?: string) {
+  const parts: Record<string, unknown>[] = [];
+  if (imageUrl) {
+    try {
+      const imgRes = await fetch(imageUrl);
+      if (imgRes.ok) {
+        const buf = new Uint8Array(await imgRes.arrayBuffer());
+        if (buf.length < 5 * 1024 * 1024) {
+          let bin = "";
+          for (let i = 0; i < buf.length; i += 8192) {
+            bin += String.fromCharCode(...buf.subarray(i, i + 8192));
+          }
+          parts.push({
+            inlineData: {
+              mimeType:
+                imgRes.headers.get("content-type") || "image/jpeg",
+              data: btoa(bin),
+            },
+          });
+        }
+      }
+    } catch (_) { /* ছবি ফেল → শুধু টেক্সট */ }
+  }
+  parts.push({ text: message });
+  return parts;
+}
+
 async function callGemini(
   model: string,
-  message: string,
+  parts: Record<string, unknown>[],
   system?: string
 ): Promise<string> {
   const url =
@@ -24,14 +50,11 @@ async function callGemini(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      contents: [{ parts: [{ text: message }] }],
+      contents: [{ parts }],
       ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
-      // ⚠️ temperature/top_p/top_k deprecated (Google, July 2026) — বাদ দেওয়া হয়েছে
     }),
   });
-  if (!res.ok) {
-    throw new Error(`gemini_${res.status}`);
-  }
+  if (!res.ok) throw new Error(`gemini_${res.status}`);
   const data = await res.json();
   const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
   if (!reply) throw new Error("empty_reply");
@@ -51,20 +74,18 @@ Deno.serve(async (req) => {
     if (!GEMINI_KEY) {
       return Response.json({ error: "no_key" }, { status: 501 });
     }
-    const { message, system } = await req.json();
+    const { message, system, imageUrl } = await req.json();
     if (!message || typeof message !== "string") {
       return Response.json({ error: "bad_request" }, { status: 400 });
     }
-
-    // ✅ Fallback chain চেষ্টা করি
+    const parts = await buildParts(message, imageUrl);
     let lastError = "unknown";
     for (const model of FALLBACK_MODELS) {
       try {
-        const reply = await callGemini(model, message, system);
+        const reply = await callGemini(model, parts, system);
         return Response.json({ reply, engine: model });
       } catch (e) {
         lastError = String(e);
-        // এই মডেল fail → পরেরটা চেষ্টা
       }
     }
     return Response.json({ error: lastError }, { status: 502 });

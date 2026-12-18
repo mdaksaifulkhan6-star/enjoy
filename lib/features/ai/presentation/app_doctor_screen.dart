@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/state_views.dart';
 import '../data/ai_service.dart';
@@ -8,7 +9,7 @@ class AppDoctorScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('App Doctor 🩺')),
+        appBar: AppBar(title: Text(AppStrings.t('app_doctor'))),
         body: FutureBuilder<Map<String, dynamic>>(
           future: AiService.doctorReport(),
           builder: (context, snap) {
@@ -19,9 +20,11 @@ class AppDoctorScreen extends StatelessWidget {
             final platform = d['platform'] as String? ?? '-';
             final status = d['status'] as String? ?? '';
             final rows = <(IconData, String, String, bool)>[
-              (Icons.devices, 'প্ল্যাটফর্ম', platform, true),
-              (Icons.bug_report, 'রিপোর্টেড এরর', '$errorCount টি', errorCount == 0),
-              (Icons.speed, 'গড় স্ক্রিন লোড', '$avgLoad ms', avgLoad < 500),
+              (Icons.devices, AppStrings.t('platform'), platform, true),
+              (Icons.bug_report, AppStrings.t('reported_errors'),
+                  '$errorCount', errorCount == 0),
+              (Icons.speed, AppStrings.t('avg_load'), '$avgLoad ms',
+                  avgLoad < 500),
             ];
             return ListView(padding: const EdgeInsets.all(16), children: [
               for (final r in rows)
@@ -39,22 +42,23 @@ class AppDoctorScreen extends StatelessWidget {
                 color: AppColors.accent.withValues(alpha: 0.1),
                 child: ListTile(
                   leading: const Icon(Icons.healing, color: AppColors.accent),
-                  title: const Text('স্বাস্থ্য রিপোর্ট'),
+                  title: Text(AppStrings.t('health_report')),
                   subtitle: Text(
-                      '$status — Error/Performance Intelligence সক্রিয়'),
+                      '$status — ${AppStrings.t('intelligence_active')}'),
                 ),
               ),
               const SizedBox(height: 8),
               FilledButton.tonalIcon(
                 onPressed: () async {
-                  await AiService.reportError('manual', 'Manual test report', null);
+                  await AiService.reportError(
+                      'manual', 'Manual test report', null);
                   if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                        content: Text('✅ টেস্ট রিপোর্ট পাঠানো হয়েছে')));
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                        content: Text(AppStrings.t('test_sent'))));
                   }
                 },
                 icon: const Icon(Icons.send),
-                label: const Text('টেস্ট রিপোর্ট পাঠান'),
+                label: Text(AppStrings.t('send_test')),
               ),
             ]);
           },

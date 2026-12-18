@@ -34,18 +34,22 @@ class Profile {
             : null,
       );
 
-  /// Display-safe online status (respects privacy setting)
+  /// Display-safe online status (privacy setting সম্মান করে)
   bool get displayOnline => isOnline && showOnlineStatus;
 }
 
-/// Profile & Account — Supabase backed.
+/// Profile & Account — Supabase backed
 class ProfileRepository {
   ProfileRepository._();
 
   static final _db = Supabase.instance.client;
   static String get _myId => _db.auth.currentUser!.id;
 
-  /// Creates profile row if missing (defense-in-depth; DB trigger also does it).
+  /// ✅ UI helper — current user id (null-safe)
+  static String? get myIdSafe =>
+      Supabase.instance.client.auth.currentUser?.id;
+
+  /// Profile row না থাকলে তৈরি করে (defense-in-depth; DB trigger-ও করে)
   static Future<Profile> ensureMyProfile() async {
     final existing = await _db
         .from('profiles')
@@ -88,7 +92,8 @@ class ProfileRepository {
       if (fullName != null) 'full_name': fullName,
       if (bio != null) 'bio': bio,
       if (avatarUrl != null) 'avatar_url': avatarUrl,
-      if (showOnlineStatus != null) 'show_online_status': showOnlineStatus,
+      if (showOnlineStatus != null)
+        'show_online_status': showOnlineStatus,
       'updated_at': DateTime.now().toIso8601String(),
     };
     final data = await _db
@@ -108,7 +113,7 @@ class ProfileRepository {
     }).eq('id', _myId);
   }
 
-  /// Realtime profile stream (own profile + others in later phases)
+  /// Realtime profile stream
   static Stream<Profile> watchProfile(String userId) {
     return _db
         .from('profiles')
